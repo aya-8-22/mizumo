@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# 【追加】spec/models/water_intake_spec.rb
+# spec/models/water_intake_spec.rb
 # WaterIntakeモデル（飲水記録に関するデータ処理や機能）が正しく動作するかを検証するテストファイル
 
 # Railsのテスト環境とRSpecの設定を読み込む
@@ -76,17 +76,21 @@ RSpec.describe WaterIntake, type: :model do
   describe '.total_amount_for_date' do
     # 同じ日に複数の記録がある場合、正しく合計されるか確認する
     it '指定した日付の合計飲水量が正しく計算されること' do
-      # 今日の8時に150mlの記録を作成する
-      WaterIntake.create!(user: user, amount_ml: 150, recorded_at: Time.zone.now.beginning_of_day + 8.hours)
-      # 今日の12時に200mlの記録を作成する
-      WaterIntake.create!(user: user, amount_ml: 200, recorded_at: Time.zone.now.beginning_of_day + 12.hours)
-      # 前日(1日前)に250mlの記録を作成する → これは今日の合計には含まれないはず
-      WaterIntake.create!(user: user, amount_ml: 250, recorded_at: 1.day.ago)
+      # 【修正】テスト実行中の「現在時刻」を日中の15時に固定する
+      # 2026年11月30日 15:00:00 に時間を固定したブロック内を実行
+      travel_to Time.zone.local(2026, 11, 30, 15, 0, 0) do
+        # 当日0時＋8時間（8:00）に 150ml 飲んだデータをDBに作成
+        WaterIntake.create!(user: user, amount_ml: 150, recorded_at: Time.zone.now.beginning_of_day + 8.hours)
+        # 当日0時＋12時間（12:00）に 200ml 飲んだデータをDBに作成
+        WaterIntake.create!(user: user, amount_ml: 200, recorded_at: Time.zone.now.beginning_of_day + 12.hours)
+        # 1日前（2026年11月29日 15:00）に 250ml 飲んだデータをDBに作成
+        WaterIntake.create!(user: user, amount_ml: 250, recorded_at: 1.day.ago)
 
-      # 今日の日付を指定して合計飲水量を取得する
-      total = WaterIntake.total_amount_for_date(user, Date.current)
-      # 今日の記録(150 + 200 = 350)だけが合計されていることを確認する
-      expect(total).to eq(350)
+        # 今日の日付を指定して合計飲水量を取得する
+        total = WaterIntake.total_amount_for_date(user, Date.current)
+        # 今日の記録(150 + 200 = 350)だけが合計されていることを確認する
+        expect(total).to eq(350)
+      end
     end
 
     # 記録が1件もない場合に合計が0になるか確認する
@@ -100,24 +104,27 @@ RSpec.describe WaterIntake, type: :model do
 
   # goal_achieved_for_date? メソッド(指定日の目標達成を判定する)のテストをひとまとめにするブロック
   describe '.goal_achieved_for_date?' do
-    # 【修正】体重のバリデーション範囲(20〜200kg)に収まるよう、5kgから20kgに変更する(目標 = 20kg × 30ml = 600ml)
+    # 体重のバリデーション範囲(20〜200kg)に収まるよう、5kgから20kgに変更する(目標 = 20kg × 30ml = 600ml)
     before { user.update!(weight: 20) }
 
     # 合計飲水量が目標以上のときにtrueを返すか確認する
     it '合計が目標以上の場合はtrueを返すこと' do
-      # 【修正】目標(600ml)に届くよう、許可リスト内の値を組み合わせて3件の記録を作成する(150+200+250=600)
-      WaterIntake.create!(user: user, amount_ml: 150, recorded_at: 3.hours.ago)
-      # 【修正】2件目の記録を追加する
-      WaterIntake.create!(user: user, amount_ml: 200, recorded_at: 2.hours.ago)
-      # 【修正】3件目の記録を追加する(合計で目標の600mlに到達する)
-      WaterIntake.create!(user: user, amount_ml: 250, recorded_at: 1.hour.ago)
-      # 目標達成(true)と判定されることを確認する
-      expect(WaterIntake.goal_achieved_for_date?(user, Date.current)).to be true
+      # 【修正】テスト実行中の「現在時刻」を 2026年11月30日 15:00:00 に固定したブロックを開始
+      travel_to Time.zone.local(2026, 11, 30, 15, 0, 0) do
+        # 目標(600ml)に届くよう、許可リスト内の値を組み合わせて3件の記録を作成する(150+200+250=600)
+        WaterIntake.create!(user: user, amount_ml: 150, recorded_at: 3.hours.ago)
+        # 2件目の記録を追加する
+        WaterIntake.create!(user: user, amount_ml: 200, recorded_at: 2.hours.ago)
+        # 3件目の記録を追加する(合計で目標の600mlに到達する)
+        WaterIntake.create!(user: user, amount_ml: 250, recorded_at: 1.hour.ago)
+        # 目標達成(true)と判定されることを確認する
+        expect(WaterIntake.goal_achieved_for_date?(user, Date.current)).to be true
+      end
     end
 
     # 合計飲水量が目標未満のときにfalseを返すか確認する
     it '合計が目標未満の場合はfalseを返すこと' do
-      # 【修正】体重の変更は行わず、before内の20kg(目標600ml)のままにする
+      # 体重の変更は行わず、before内の20kg(目標600ml)のままにする
       # 許可リスト内の150mlだけ記録する(目標600mlには届かない)
       WaterIntake.create!(user: user, amount_ml: 150, recorded_at: 1.hour.ago)
       # 目標未達成(false)と判定されることを確認する

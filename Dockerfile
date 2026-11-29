@@ -13,12 +13,10 @@ ENV TZ Asia/Tokyo
 # 必要なパッケージをインストール
 # apt-get update -qq : パッケージリストを静かに更新
 RUN apt-get update -qq \
-
 # build-essential : C 言語で書かれた gem をビルドするために必要なツール群
 # libpq-dev : Rails から PostgreSQL に接続するために必要なライブラリ
 # nodejs : Rails 7 で最小限必要な JavaScript ランタイム
 && apt-get install -y build-essential libpq-dev nodejs \
-
 # インストール後の不要なファイルを削除してイメージサイズを削減
 && rm -rf /var/lib/apt/lists/*
 

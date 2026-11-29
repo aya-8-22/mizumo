@@ -11,9 +11,11 @@ Rails.application.configure do
   # このファイルの設定が config/application.rb より優先される
   # Settings specified here will take precedence over those in config/application.rb.
 
+  # 【修正】起動時にコードをまとめて読み込み、アクセスごとに再読み込みしない設定（本番向けで高速化）
+  # （以前の config.cache_classes = true に代わる新しい書き方）
+  config.enable_reloading = false
+
   # Code is not reloaded between requests.
-  # リクエストごとにコードを再読み込みしない（高速化）
-  config.cache_classes = true
 
   # Eager load code on boot. This eager loads most of Rails and
   # your application in memory, allowing both threaded web servers
@@ -91,10 +93,13 @@ Rails.application.configure do
   # config.force_ssl = true
 
   # ===== ログ設定 =====
-  # Include generic and useful information about system operation, but avoid logging too much
-  # information to avoid inadvertent exposure of personally identifiable information (PII).
-  # ログレベルを info に設定（個人情報漏洩防止）
-  config.log_level = :info
+  # 【修正】ログ（動作記録）を画面の標準出力（STDOUT）に出すようにする設定
+  # （Dockerやクラウド環境では、この出力をログ収集の仕組みが拾うため重要）
+  config.logger = ActiveSupport::Logger.new($stdout)
+                                       # ログの見た目をシンプルな標準フォーマット（日時や重要度など）に整える処理
+                                       .tap { |logger| logger.formatter = Logger::Formatter.new }
+                                       # ログに「リクエストID」などのタグ（目印）を付けられるようにして、後から追いやすくする処理
+                                       .then { |logger| ActiveSupport::TaggedLogging.new(logger) }
 
   # Prepend all log lines with the following tags.
   # 各ログ行に request_id を追加（追跡用）
@@ -104,6 +109,10 @@ Rails.application.configure do
   # Use a different cache store in production.
   # Memcached や Redis 使用時の設定（コメントアウト中）
   # config.cache_store = :mem_cache_store
+
+  # 【修正】記録するログの細かさを指定する設定
+  # 環境変数 RAILS_LOG_LEVEL があればそれを使い、なければ "info"（通常の動作記録）を使う
+  config.log_level = ENV.fetch('RAILS_LOG_LEVEL', 'info')
 
   # ===== バックグラウンドジョブ設定 =====
   # Use a real queuing backend for Active Job (and separate queues per environment).
@@ -132,13 +141,13 @@ Rails.application.configure do
     api_key: ENV.fetch('RESEND_API_KEY', nil)
   }
 
-  # 【修正】メール内のリンク生成用ホスト設定（本番環境のURL）
+  # メール内のリンク生成用ホスト設定（本番環境のURL）
   # config.action_mailer.default_url_options = { host: 'mizumo-db-neon.onrender.com', protocol: 'https' }
 
-  # 【修正】メール内のリンク生成用ホスト設定を独自ドメインに変更
+  # メール内のリンク生成用ホスト設定を独自ドメインに変更
   config.action_mailer.default_url_options = { host: 'mizumo-app.com', protocol: 'https' }
 
-  # 【修正】デフォルトの送信元アドレス（From）を独自ドメインのアドレスに設定
+  # デフォルトの送信元アドレス（From）を独自ドメインのアドレスに設定
   config.action_mailer.default_options = { from: 'info@mizumo-app.com' }
 
   # Render の無料プランではポート 587 がブロックされるため、SMTP 方式ではメール送信できません
@@ -189,10 +198,10 @@ Rails.application.configure do
   # Renderのホストを許可（Render DBの時に使用していたが、Neonに変更したので現在は使用してない）
   # config.hosts << 'mizumo.onrender.com'
 
-  # 【修正】Render のホスト名を許可（Neon DBに変更後に使用）
+  # Render のホスト名を許可（Neon DBに変更後に使用）
   config.hosts << 'mizumo-db-neon.onrender.com'
 
-  # 【修正】Renderの独自ドメインのホスト名を許可
+  # Renderの独自ドメインのホスト名を許可
   config.hosts << 'mizumo-app.com'
 
   # 開発段階では全て許可（本番では削除推奨）

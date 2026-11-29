@@ -10,14 +10,18 @@ require 'active_support/core_ext/integer/time'
 # 開発環境の設定を開始
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
-  # 【修正】この設定が config/application.rb より優先される
+  # この設定が config/application.rb より優先される
 
   # ===== 基本設定 =====
   # In the development environment your application's code is reloaded any time
   # it changes. This slows down response time but is perfect for development
   # since you don't have to restart the web server when you make code changes.
   # コードの変更を自動的に反映する(クラスをキャッシュしない)
-  config.cache_classes = false
+  # config.cache_classes = false
+
+  # 【修正】config.cache_classes = false の代わりに新しい書き方を使う
+  # コードを書き換えたとき、サーバーを再起動せずに自動で読み直し（リロード）する設定
+  config.enable_reloading = true
 
   # Do not eager load code on boot.
   # 起動時にすべてのコードを読み込まない(高速起動)
@@ -69,9 +73,8 @@ Rails.application.configure do
   # メールのキャッシュを無効化
   config.action_mailer.perform_caching = false
 
-  # 【修正】メール送信時のURL設定(開発環境のホスト名とポート番号)
+  # メール送信時のURL設定(開発環境のホスト名とポート番号)
   config.action_mailer.default_url_options = { host: 'localhost', port: 3000 }
-
   # letter_opener_web を使う場合（パスワードリセット機能で使います）
   config.action_mailer.delivery_method = :letter_opener_web
 
@@ -102,6 +105,10 @@ Rails.application.configure do
   # SQLクエリの実行場所をログに記録
   config.active_record.verbose_query_logs = true
 
+  # 【修正】新しく追加されたログ設定
+  # バックグラウンド処理（Active Job）を登録したとき、「どのコードの何行目から呼ばれたか」をログに出す設定
+  config.active_job.verbose_enqueue_logs = true
+
   # ===== アセット設定 =====
   # Suppress logger output for asset requests.
   # アセットのログを非表示にする
@@ -119,6 +126,9 @@ Rails.application.configure do
   # Uncomment if you wish to allow Action Cable access from any origin.
   # Action Cableのリクエスト偽造保護を無効化(コメントアウト)
   # config.action_cable.disable_request_forgery_protection = true
+
+  # 【修正】コントローラーのアクション（処理）に存在しないコールバック名を指定したとき、気づけるようエラーを出す設定
+  config.action_controller.raise_on_missing_callback_actions = true
 
   # ===== Bullet N+1問題を検出してくれるgem の設定 =====
   config.after_initialize do

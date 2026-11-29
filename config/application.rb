@@ -23,6 +23,10 @@ module App
     # Rails 7.0 のデフォルト設定を読み込む
     config.load_defaults 7.0
 
+    # 【修正】Rails 7.1 から導入された新しい設定
+    # lib ディレクトリの自動読み込みに関する設定
+    config.autoload_lib(ignore: %w[assets tasks])
+
     # タイムゾーンを日本時間に設定
     config.time_zone = 'Tokyo'
 
@@ -42,7 +46,7 @@ module App
     # Active Job で Sidekiq を使うように設定
     config.active_job.queue_adapter = :sidekiq
 
-    # 【追加】Sass プロセッサーを無効化（sassc エラーを解決）
+    # Sass プロセッサーを無効化（sassc エラーを解決）
     # Sprockets が Sass ファイルを処理しようとするのを防ぐ
     config.assets.configure do |env|
       # Sprockets::SassCompressor が定義されている場合のみ登録解除
