@@ -100,24 +100,27 @@ RSpec.describe 'WaterIntakes', type: :request do
 
     # 合計が目標水分量を達成する場合のテスト
     context '合計が目標水分量を達成する場合' do
-      # 【修正】体重のバリデーション範囲(20〜200kg)に収まるよう、20kgに変更する(目標 = 20kg × 30ml = 600ml)
+      # 体重のバリデーション範囲(20〜200kg)に収まるよう、20kgに変更する(目標 = 20kg × 30ml = 600ml)
       before { user.update!(weight: 20) }
 
       it '記録が保存され、目標達成メッセージが表示されること' do
-        # 【修正】目標600mlに近づけるため、事前に許可リスト内の値で450ml分の記録を作成しておく(200+250=450)
-        WaterIntake.create!(user: user, amount_ml: 200, recorded_at: 3.hours.ago)
-        # 【修正】2件目の事前記録を追加する
-        WaterIntake.create!(user: user, amount_ml: 250, recorded_at: 2.hours.ago)
+        # 【追加】テスト実行中の「現在時刻」を日中の15時に固定する
+        travel_to Time.zone.local(2026, 11, 30, 15, 0, 0) do
+          # 目標600mlに近づけるため、事前に許可リスト内の値で450ml分の記録を作成しておく(200+250=450)
+          WaterIntake.create!(user: user, amount_ml: 200, recorded_at: 3.hours.ago)
+          # 2件目の事前記録を追加する
+          WaterIntake.create!(user: user, amount_ml: 250, recorded_at: 2.hours.ago)
 
-        # 【修正】残り150mlをPOSTすることで、合計450+150=600mlとなり目標を達成する
-        post water_intakes_path, params: { amount_ml: 150, recorded_at: past_time_str }, as: :turbo_stream
+          # 残り150mlをPOSTすることで、合計450+150=600mlとなり目標を達成する
+          post water_intakes_path, params: { amount_ml: 150, recorded_at: past_time_str }, as: :turbo_stream
 
-        # 【修正】事前の2件 + 今回の1件で、合計3件に増えていることを確認する
-        expect(WaterIntake.count).to eq(3)
-        # 200 OK が返ってくることを確認
-        expect(response).to have_http_status(:ok)
-        # 目標達成メッセージ「🎉 目標を達成しました! 🎉」が表示されることを確認
-        expect(response.body).to include('🎉 目標を達成しました! 🎉')
+          # 事前の2件 + 今回の1件で、合計3件に増えていることを確認する
+          expect(WaterIntake.count).to eq(3)
+          # 200 OK が返ってくることを確認
+          expect(response).to have_http_status(:ok)
+          # 目標達成メッセージ「🎉 目標を達成しました! 🎉」が表示されることを確認
+          expect(response.body).to include('🎉 目標を達成しました! 🎉')
+        end
       end
     end
   end

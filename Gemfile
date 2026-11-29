@@ -8,13 +8,14 @@ source 'https://rubygems.org'
 # GitHub から gem をダウンロードする際の URL 形式を定義
 git_source(:github) { |repo| "https://github.com/#{repo}.git" }
 
-# 【修正】このプロジェクトで使用する Ruby のバージョンを指定(変更：'3.1.4'→'3.2.4'→'3.2.11'→'3.3.14')
+# このプロジェクトで使用する Ruby のバージョンを指定(変更：'3.1.4'→'3.2.4'→'3.2.11'→'3.3.14')
 ruby '3.3.14'
 
 # ===== フレームワーク =====
 # Rails 本体（Web アプリケーションフレームワーク）
 # ~> 7.0.10 → 7.0.10 以上 7.1 未満のバージョンを使う
-gem 'rails', '~> 7.0.10'
+# 【修正】上記から7.1.5以上、7.2未満のバージョンを使う
+gem 'rails', '~> 7.1.5', '>= 7.1.5.2'
 
 # ===== アセット関連（CSS、JavaScript、画像などの管理）=====
 # Rails の従来のアセットパイプライン（CSS、JavaScript、画像を管理するツール）
@@ -76,7 +77,7 @@ gem 'simple_calendar', '~> 2.0'
 # 互換性のため v2 を使用
 gem 'tailwindcss-rails', '~> 2.0'
 
-# 【修正】書きやすいCSS拡張言語「Sass/SCSS」をブラウザが読める通常のCSSへ高速に変換するためのRuby用Gem
+# 書きやすいCSS拡張言語「Sass/SCSS」をブラウザが読める通常のCSSへ高速に変換するためのRuby用Gem
 # application.cssのsimple_calendarで使用中
 gem 'sassc'
 
