@@ -10,7 +10,7 @@ class WaterIntakesController < ApplicationController
 
   # 飲水記録の一覧表示
   def index
-    # 【修正】今日の飲水記録を集計してインスタンス変数にセットする
+    # 今日の飲水記録を集計してインスタンス変数にセットする
     set_daily_water_summary
   end
 
@@ -21,20 +21,20 @@ class WaterIntakesController < ApplicationController
     # recorded_at パラメータを取得（時刻のみ）
     time_str = params[:recorded_at]
 
-    # 【修正】amount_ml が許可された値でなければエラー表示して処理を終了する
+    # amount_ml が許可された値でなければエラー表示して処理を終了する
     return render_flash_error(t('controllers.water_intakes.invalid_amount')) unless valid_amount?(amount_ml)
-    # 【修正】時刻が入力されていなければエラー表示して処理を終了する
+    # 時刻が入力されていなければエラー表示して処理を終了する
     return render_flash_error(t('controllers.water_intakes.missing_time')) if time_str.blank?
 
-    # 【修正】飲水記録のインスタンスを組み立てる(まだ保存しない)
+    # 飲水記録のインスタンスを組み立てる(まだ保存しない)
     @water_intake = build_water_intake(amount_ml, time_str)
 
     # 保存を試みて、成功したかどうかで処理を分岐する
     if @water_intake.save
-      # 【修正】保存成功時の後処理(集計・フラッシュ・レスポンス)をまとめて実行する
+      # 保存成功時の後処理(集計・フラッシュ・レスポンス)をまとめて実行する
       handle_successful_create
     else
-      # 【修正】保存失敗: バリデーションエラーをまとめてエラー表示する
+      # 保存失敗: バリデーションエラーをまとめてエラー表示する
       render_flash_error(@water_intake.errors.full_messages.join('、'))
     end
   end
@@ -46,7 +46,7 @@ class WaterIntakesController < ApplicationController
     # 記録を削除
     @water_intake.destroy
 
-    # 【修正】削除後の今日の飲水記録を再集計する
+    # 削除後の今日の飲水記録を再集計する
     set_daily_water_summary
     # フラッシュメッセージを設定（5秒で自動消去）'記録を削除しました'
     flash.now[:notice] = t('controllers.water_intakes.deleted')
@@ -62,13 +62,13 @@ class WaterIntakesController < ApplicationController
 
   private
 
-  # 【修正】amount_ml が許可された値かどうかを判定する
+  # amount_ml が許可された値かどうかを判定する
   def valid_amount?(amount_ml)
     # ALLOWED_AMOUNTS定数に含まれているかチェックする
     WaterIntake::ALLOWED_AMOUNTS.include?(amount_ml)
   end
 
-  # 【修正】飲水記録のインスタンスを組み立てる(まだ保存しない)
+  # 飲水記録のインスタンスを組み立てる(まだ保存しない)
   def build_water_intake(amount_ml, time_str)
     # 今日の日付と時刻を組み合わせて recorded_at を作成する
     recorded_at = Time.zone.parse("#{Time.zone.today} #{time_str}")
@@ -76,7 +76,7 @@ class WaterIntakesController < ApplicationController
     current_user.water_intakes.build(amount_ml: amount_ml, recorded_at: recorded_at)
   end
 
-  # 【修正】保存成功時の後処理(集計・フラッシュ・レスポンス)をまとめる
+  # 保存成功時の後処理(集計・フラッシュ・レスポンス)をまとめる
   def handle_successful_create
     # 今日の飲水記録を再集計する
     set_daily_water_summary
@@ -92,7 +92,7 @@ class WaterIntakesController < ApplicationController
     end
   end
 
-  # 【修正】保存成功時のフラッシュメッセージを進捗に応じて切り替える
+  # 保存成功時のフラッシュメッセージを進捗に応じて切り替える
   def set_success_flash
     # 進捗率が100%以上なら目標達成メッセージを表示する
     if @progress_percentage >= 100
@@ -103,12 +103,15 @@ class WaterIntakesController < ApplicationController
     end
   end
 
-  # 【修正】今日の飲水記録を集計してインスタンス変数にセットする
+  # 今日の飲水記録を集計してインスタンス変数にセットする
   def set_daily_water_summary
     # 今日の日付を取得
     @today = Time.zone.today
-    # 今日の飲水記録を再取得
-    @water_intakes = current_user.water_intakes.where('DATE(recorded_at) = ?', @today).order(recorded_at: :desc)
+    # 【修正】DATE()関数ではなく、Time.zoneで計算した範囲(BETWEEN)で絞り込む
+    # これならDB側のタイムゾーン設定に関わらず、必ず「日本時間の今日」のデータだけを取得できる
+    @water_intakes = current_user.water_intakes
+                                 .where(recorded_at: @today.all_day)
+                                 .order(recorded_at: :desc)
     # 今日の飲水量の合計を再計算
     @today_total = @water_intakes.sum(:amount_ml)
     # 目標水分摂取量を取得
@@ -117,7 +120,7 @@ class WaterIntakesController < ApplicationController
     @progress_percentage = @daily_goal.positive? ? [(@today_total.to_f / @daily_goal * 100).round, 100].min : 0
   end
 
-  # 【修正】エラー時のフラッシュメッセージとレスポンスをまとめて処理する
+  # エラー時のフラッシュメッセージとレスポンスをまとめて処理する
   def render_flash_error(message)
     # フラッシュメッセージを設定
     flash.now[:alert] = message

@@ -15,8 +15,11 @@ RSpec.describe 'WaterIntakes', type: :request do
                  terms_of_service: true, weight: 60)
   end
 
-  # recorded_at用に、確実に「過去」になる時刻文字列を用意する（未来エラーを防ぐため）
-  let(:past_time_str) { 1.hour.ago.strftime('%H:%M') }
+  # 【修正】travel_to 中でもその時点の現在時刻（固定時刻）基準で1時間前の時刻文字列を返すメソッドに変更
+  def past_time_str
+    # 呼び出し時点の現在時刻から1時間前を「HH:MM」形式で返す
+    1.hour.ago.strftime('%H:%M')
+  end
 
   # 各テストの実行前にログイン状態にしておく
   before do
@@ -60,15 +63,18 @@ RSpec.describe 'WaterIntakes', type: :request do
     # 許可された amount_ml で送信した場合のテスト
     context '許可された amount_ml で送信した場合' do
       it '記録が保存され、記録成功メッセージが表示されること' do
-        # Turbo Stream形式でPOSTリクエストを送信（150mlを記録）
-        post water_intakes_path, params: { amount_ml: 150, recorded_at: past_time_str }, as: :turbo_stream
+        # 【修正】テスト実行時刻に関わらず「今日（Time.zone.today）」の過去時刻になるよう固定時刻内で実行
+        travel_to Time.zone.local(2026, 11, 30, 15, 0, 0) do
+          # Turbo Stream形式でPOSTリクエストを送信（150mlを記録）
+          post water_intakes_path, params: { amount_ml: 150, recorded_at: past_time_str }, as: :turbo_stream
 
-        # WaterIntake のレコードが1件増えていることを確認
-        expect(WaterIntake.count).to eq(1)
-        # 200 OK が返ってくることを確認
-        expect(response).to have_http_status(:ok)
-        # 記録成功メッセージ「記録しました!」がレスポンスに含まれることを確認
-        expect(response.body).to include('記録しました!')
+          # WaterIntake のレコードが1件増えていることを確認
+          expect(WaterIntake.count).to eq(1)
+          # 200 OK が返ってくることを確認
+          expect(response).to have_http_status(:ok)
+          # 記録成功メッセージ「記録しました!」がレスポンスに含まれることを確認
+          expect(response.body).to include('記録しました!')
+        end
       end
     end
 
@@ -159,7 +165,7 @@ RSpec.describe 'WaterIntakes', type: :request do
         WaterIntake.create!(user: other_user, amount_ml: 150, recorded_at: 1.hour.ago)
       end
 
-      # 【修正】テストタイトルを「例外が発生すること」ではなく「404が返ること」に合わせた表現に変更
+      # テストタイトルを「例外が発生すること」ではなく「404が返ること」に合わせた表現に変更
       it '404エラーが返され、記録が削除されないこと' do
         # current_user.water_intakes.find では見つからないため、404(RecordNotFound)が発生することを確認する
         # request specでは例外はRailsが自動でキャッチし404レスポンスに変換するため、raise_errorではなくresponseで検証する
