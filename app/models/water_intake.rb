@@ -43,6 +43,10 @@ class WaterIntake < ApplicationRecord
     # ユーザーの目標水分摂取量を取得（体重 × 30ml）
     target = user.calculate_target_water_intake
 
+    # 【追加】目標が0ml(=体重が未設定)の場合は、必ず未達成として扱う
+    # これがないと「0ml以上0ml」で true(達成)になってしまうため
+    return false if target.zero?
+
     # 合計飲水量が目標以上なら達成（true）、未達成なら false
     total >= target
   end
@@ -54,7 +58,7 @@ class WaterIntake < ApplicationRecord
     # recorded_at が存在し、かつ現在時刻より未来の場合
     return unless recorded_at.present? && recorded_at > Time.current
 
-    # 【修正】エラーメッセージを追加 'は未来の時刻を入力できません'
+    # エラーメッセージを追加 'は未来の時刻を入力できません'
     errors.add(:recorded_at, :cannot_be_in_the_future)
   end
 end
