@@ -43,6 +43,6 @@ class ContactsController < ApplicationController
   # セキュリティのため、フォームから送信されるパラメータを安全に絞り込むストロングパラメータ
   def contact_params
     # contactキーの中にある許可された属性のみを受け取るように制限する
-    params.require(:contact).permit(:name, :email, :relationship, :category, :message, :terms_of_service)
+    params.expect(contact: %i[name email relationship category message terms_of_service])
   end
 end

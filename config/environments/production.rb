@@ -11,7 +11,7 @@ Rails.application.configure do
   # このファイルの設定が config/application.rb より優先される
   # Settings specified here will take precedence over those in config/application.rb.
 
-  # 【修正】起動時にコードをまとめて読み込み、アクセスごとに再読み込みしない設定（本番向けで高速化）
+  # 起動時にコードをまとめて読み込み、アクセスごとに再読み込みしない設定（本番向けで高速化）
   # （以前の config.cache_classes = true に代わる新しい書き方）
   config.enable_reloading = false
 
@@ -67,6 +67,11 @@ Rails.application.configure do
 
   # Enable serving of images, stylesheets, and JavaScripts from an asset server.
   # config.asset_host = "http://assets.example.com"
+
+  # 【修正】リバースプロキシ(Renderなど)経由でSSL化されていることを前提にする設定
+  # Renderはこの仕組みでHTTPS化しているため、Rails 8標準でも推奨されている
+  config.assume_ssl = true
+
   # CDN 使用時の設定（コメントアウト中）
   # config.asset_host = "http://assets.example.com"
 
@@ -91,9 +96,11 @@ Rails.application.configure do
   # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
   # 全アクセスを HTTPS に強制（コメントアウト中）
   # config.force_ssl = true
+  # 【修正】ヘルスチェック用の/upへのアクセスだけは、HTTPSへのリダイレクトをスキップする設定
+  # config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
 
   # ===== ログ設定 =====
-  # 【修正】ログ（動作記録）を画面の標準出力（STDOUT）に出すようにする設定
+  # ログ（動作記録）を画面の標準出力（STDOUT）に出すようにする設定
   # （Dockerやクラウド環境では、この出力をログ収集の仕組みが拾うため重要）
   config.logger = ActiveSupport::Logger.new($stdout)
                                        # ログの見た目をシンプルな標準フォーマット（日時や重要度など）に整える処理
@@ -110,7 +117,7 @@ Rails.application.configure do
   # Memcached や Redis 使用時の設定（コメントアウト中）
   # config.cache_store = :mem_cache_store
 
-  # 【修正】記録するログの細かさを指定する設定
+  # 記録するログの細かさを指定する設定
   # 環境変数 RAILS_LOG_LEVEL があればそれを使い、なければ "info"（通常の動作記録）を使う
   config.log_level = ENV.fetch('RAILS_LOG_LEVEL', 'info')
 
@@ -179,6 +186,9 @@ Rails.application.configure do
   # 翻訳がない場合、デフォルト言語にフォールバック
   config.i18n.fallbacks = true
 
+  # 【修正】Renderのヘルスチェック(/up へのアクセス)をログに出力しないようにする設定
+  config.silence_healthcheck_path = '/up'
+
   # ===== 非推奨機能の警告設定 =====
   # Don't log any deprecations.
   # 非推奨機能の警告を出力しない
@@ -222,4 +232,7 @@ Rails.application.configure do
   # Do not dump schema after migrations.
   # マイグレーション後に schema.rb を更新しない
   config.active_record.dump_schema_after_migration = false
+
+  # 【修正】本番環境でログに表示するカラムをidだけに制限する設定(個人情報の意図しない表示を防ぐ)
+  config.active_record.attributes_for_inspect = [:id]
 end

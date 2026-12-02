@@ -70,7 +70,7 @@ class NotificationTimeSettingsController < ApplicationController
     min = params[:user]["#{time_field}_min"]
 
     # 「時」と「分」が両方存在する場合のみ時刻を作成
-    params[:user][time_field] = Time.zone.parse("#{hour}:#{min}") if hour.present? && min.present?
+    params.expect(:user)[time_field] = Time.zone.parse("#{hour}:#{min}") if hour.present? && min.present?
 
     # 「時」と「分」のパラメータを削除(不要なため)
     params[:user].delete("#{time_field}_hour")
@@ -82,7 +82,7 @@ class NotificationTimeSettingsController < ApplicationController
     User::NOTIFICATION_TIME_FIELDS.each do |field|
       enabled_field = field[:enabled_field]
       # Rails の型変換ルールに従って "1"/"0" などを true/false に変換
-      params[:user][enabled_field] = ActiveModel::Type::Boolean.new.cast(params[:user][enabled_field])
+      params.expect(:user)[enabled_field] = ActiveModel::Type::Boolean.new.cast(params[:user][enabled_field])
     end
   end
 
@@ -100,15 +100,15 @@ class NotificationTimeSettingsController < ApplicationController
   # 通知時間パラメータを許可(8つの時間帯 × 2カラム = 16個)
   def notification_time_params
     # 8つの時間帯の時間とオン・オフを許可
-    params.require(:user).permit(
-      :wake_up_time, :wake_up_enabled,       # 起床時
-      :breakfast_time, :breakfast_enabled,   # 朝食時
-      :morning_time, :morning_enabled,       # 10時頃
-      :lunch_time, :lunch_enabled,           # 昼食時
-      :afternoon_time, :afternoon_enabled,   # 15時頃
-      :bath_time, :bath_enabled,             # 入浴時
-      :dinner_time, :dinner_enabled,         # 夕食時
-      :bedtime, :bedtime_enabled             # 就寝時
+    params.expect(
+      user: [:wake_up_time, :wake_up_enabled, # 起床時
+             :breakfast_time, :breakfast_enabled,   # 朝食時
+             :morning_time, :morning_enabled,       # 10時頃
+             :lunch_time, :lunch_enabled,           # 昼食時
+             :afternoon_time, :afternoon_enabled,   # 15時頃
+             :bath_time, :bath_enabled,             # 入浴時
+             :dinner_time, :dinner_enabled,         # 夕食時
+             :bedtime, :bedtime_enabled] # 就寝時
     )
   end
 end

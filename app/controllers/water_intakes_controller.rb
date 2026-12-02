@@ -42,7 +42,7 @@ class WaterIntakesController < ApplicationController
   # 飲水記録の削除
   def destroy
     # 削除対象の記録を取得
-    @water_intake = current_user.water_intakes.find(params[:id])
+    @water_intake = current_user.water_intakes.find(params.expect(:id))
     # 記録を削除
     @water_intake.destroy
 

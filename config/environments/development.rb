@@ -19,7 +19,7 @@ Rails.application.configure do
   # コードの変更を自動的に反映する(クラスをキャッシュしない)
   # config.cache_classes = false
 
-  # 【修正】config.cache_classes = false の代わりに新しい書き方を使う
+  # config.cache_classes = false の代わりに新しい書き方を使う
   # コードを書き換えたとき、サーバーを再起動せずに自動で読み直し（リロード）する設定
   config.enable_reloading = true
 
@@ -105,7 +105,10 @@ Rails.application.configure do
   # SQLクエリの実行場所をログに記録
   config.active_record.verbose_query_logs = true
 
-  # 【修正】新しく追加されたログ設定
+  # 【修正】SQLログに「どのコードから呼ばれたか」のタグを追加する設定(Rails 8の新機能)
+  config.active_record.query_log_tags_enabled = true
+
+  # 新しく追加されたログ設定
   # バックグラウンド処理（Active Job）を登録したとき、「どのコードの何行目から呼ばれたか」をログに出す設定
   config.active_job.verbose_enqueue_logs = true
 
@@ -120,14 +123,14 @@ Rails.application.configure do
   # config.i18n.raise_on_missing_translations = true
 
   # Annotate rendered view with file names.
-  # ビューファイルにファイル名を注釈として追加(コメントアウト)
-  # config.action_view.annotate_rendered_view_with_filenames = true
+  # 【修正】ビューファイルにファイル名を注釈として自動追加する設定(コメントアウトされていたものをRails 8標準で有効化)
+  config.action_view.annotate_rendered_view_with_filenames = true
 
   # Uncomment if you wish to allow Action Cable access from any origin.
   # Action Cableのリクエスト偽造保護を無効化(コメントアウト)
   # config.action_cable.disable_request_forgery_protection = true
 
-  # 【修正】コントローラーのアクション（処理）に存在しないコールバック名を指定したとき、気づけるようエラーを出す設定
+  # コントローラーのアクション（処理）に存在しないコールバック名を指定したとき、気づけるようエラーを出す設定
   config.action_controller.raise_on_missing_callback_actions = true
 
   # ===== Bullet N+1問題を検出してくれるgem の設定 =====
