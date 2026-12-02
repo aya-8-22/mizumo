@@ -2,6 +2,8 @@
 
 # spec/requests/token_authentications_spec.rb
 # トークンを使ったログイン機能やエラー時の動作（リダイレクトやメッセージ）が正しく機能するかを検証するリクエストテストファイル
+# application_controller_spec.rb(通常ログインには制限がかからない)と対になるファイル。
+# トークンでログインする機能 を、正常系・異常系・ログイン後のアクセス制限という3つの観点から検証
 
 # Railsのテスト環境とRSpecの設定を読み込む
 require 'rails_helper'
@@ -24,6 +26,9 @@ RSpec.describe 'TokenAuthentications', type: :request do
       end
 
       # GET時は確認画面が表示され、トークンがまだ消費されないことのテスト
+      # GET(画面を見るだけの操作)でログインやトークン消費まで完了してしまうと、
+      # メールソフトの自動プレビュー等で意図せずトークンが無効化される危険があるため、
+      # 確認画面(GET)→ボタンを押す(POST)で実際にログインの2段階に分けている設計を確認している
       it 'URLにアクセスした際は確認画面が表示され、まだトークンは消費されないこと' do
         # ① メール内のリンク（GET）にアクセスする
         get token_authentication_path(token: user.token)
@@ -61,6 +66,7 @@ RSpec.describe 'TokenAuthentications', type: :request do
       # end
 
       # トークンが一度使われたら消えることのテスト
+      # ワンタイムトークン(1回しか使えない)という仕様通り、ログイン完了と同時にトークンを無効化し、同じリンクの再利用を防いでいることを確認している
       it 'ボタンを押してログインした後のトークンが無効化（nilに）されること' do
         # GETアクセスを経てからPOSTでログイン処理を実行
         get token_authentication_path(token: user.token)
@@ -85,11 +91,13 @@ RSpec.describe 'TokenAuthentications', type: :request do
       end
 
       # トークンの時間が切れているときのテスト
+      # 期限切れという状況を作るためだけに過去日時へ書き換えたいので、バリデーションやupdated_atの自動更新を伴う
+      # update! ではなく、DBの値だけを直接書き換える update_column を使っている
       it '有効期限切れのトークンの場合は確認画面のGET時点でログイン画面にリダイレクトされること' do
         # トークンを生成し、有効期限を過去に書き換える（バリデーションをスルーする update_column を使用）
         user.generate_one_time_token!
 
-        # 【修正】有効期限切れの状態を作るため、バリデーションをスキップして直接更新する
+        # 有効期限切れの状態を作るため、バリデーションをスキップして直接更新する
         # rubocop:disable Rails/SkipsModelValidations
         user.update_column(:token_expires_at, 1.hour.ago)
         # rubocop:enable Rails/SkipsModelValidations
@@ -115,6 +123,7 @@ RSpec.describe 'TokenAuthentications', type: :request do
       # follow_redirect!
       # end
 
+      # トークン認証ユーザーでも、もともと許可されている画面(飲水記録・カレンダー)には問題なくアクセスできることを確認するテスト
       it '許可された画面（飲水記録やカレンダー）にはそのままアクセスできること' do
         # あらかじめトークンを生成
         user.generate_one_time_token!

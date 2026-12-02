@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# 【追加】spec/requests/application_controller_spec.rb
+# spec/requests/application_controller_spec.rb
 # ApplicationControllerの「トークン認証ユーザーへのアクセス制限」機能のうち、
 # 通常ログインのユーザーには制限がかからないことを検証するリクエストテストファイル
 
@@ -20,7 +20,9 @@ RSpec.describe 'ApplicationController', type: :request do
     # 各テストの前に、Deviseのテスト用ヘルパーでログイン状態を作る
     before { sign_in user }
 
+    # ログインで見られる画面
     # 飲水記録画面（トークン認証でも許可されている画面）へのアクセスを確認するテスト
+    # もともと制限対象ではない画面なので、この1件だけでは「制限と無関係だから通っている」可能性も残る
     it '飲水記録画面に制限なくアクセスできること' do
       # 飲水記録一覧画面にアクセスする
       get water_intakes_path
@@ -29,6 +31,7 @@ RSpec.describe 'ApplicationController', type: :request do
       expect(response).to have_http_status(:success)
     end
 
+    # トークン認証ユーザーなら本来制限される画面
     # トークン認証では制限される画面に、通常ログインならアクセスできることを確認するテスト
     it 'パスワード設定画面（トークン認証では制限される画面）にも制限なくアクセスできること' do
       # トークン経由だと制限されるはずの画面にアクセスする

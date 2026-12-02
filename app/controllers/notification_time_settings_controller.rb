@@ -27,7 +27,7 @@ class NotificationTimeSettingsController < ApplicationController
     # DBの値を使って判定するので、確実に初回かどうかを判定できる
     @first_time = !@user.notification_times_confirmed
 
-    # 【修正】16行あった2つのループ処理を、それぞれ1行の呼び出しに置き換える
+    # 16行あった2つのループ処理を、それぞれ1行の呼び出しに置き換える
     build_time_params!
     cast_enabled_params!
 
@@ -45,7 +45,7 @@ class NotificationTimeSettingsController < ApplicationController
     if @user.valid?
       # DBに保存
       @user.save
-      # 【変更】リダイレクト先の判定もメソッドに切り出す
+      # リダイレクト先の判定もメソッドに切り出す
       redirect_to success_redirect_path, notice: success_message
     else
       # バリデーション失敗時は編集画面を再表示
@@ -55,7 +55,7 @@ class NotificationTimeSettingsController < ApplicationController
 
   private
 
-  # 【修正】「時」「分」パラメータを結合して時刻パラメータに変換する
+  # 「時」「分」パラメータを結合して時刻パラメータに変換する
   # User::NOTIFICATION_TIME_FIELDS を再利用することで、フィールド定義を一箇所に集約
   def build_time_params!
     User::NOTIFICATION_TIME_FIELDS.each do |field|
@@ -63,36 +63,44 @@ class NotificationTimeSettingsController < ApplicationController
     end
   end
 
-  # 【修正】1つの時間帯について「時」「分」を結合し、不要なパラメータを削除する
+  # 1つの時間帯について「時」「分」を結合し、不要なパラメータを削除する
   def build_time_param_for(time_field)
     # パラメータから「時」「分」を取得(例: "wake_up_time_hour" => "8")
     hour = params[:user]["#{time_field}_hour"]
     min = params[:user]["#{time_field}_min"]
 
     # 「時」と「分」が両方存在する場合のみ時刻を作成
-    params.expect(:user)[time_field] = Time.zone.parse("#{hour}:#{min}") if hour.present? && min.present?
+    # 【修正】params.expect(:user) だと user 自体をスカラー値として扱おうとしエラーになるため、params[:user] に戻す
+    # 【修正】params.expect(:user) は user をHashとして期待できず実行時エラーになるため、Copを無効化して params[:user] を使用
+    # rubocop:disable Rails/StrongParametersExpect
+    params[:user][time_field] = Time.zone.parse("#{hour}:#{min}") if hour.present? && min.present?
+    # rubocop:enable Rails/StrongParametersExpect
 
     # 「時」と「分」のパラメータを削除(不要なため)
     params[:user].delete("#{time_field}_hour")
     params[:user].delete("#{time_field}_min")
   end
 
-  # 【修正】enabled パラメータを boolean 型に変換する
+  # enabled パラメータを boolean 型に変換する
   def cast_enabled_params!
     User::NOTIFICATION_TIME_FIELDS.each do |field|
       enabled_field = field[:enabled_field]
       # Rails の型変換ルールに従って "1"/"0" などを true/false に変換
-      params.expect(:user)[enabled_field] = ActiveModel::Type::Boolean.new.cast(params[:user][enabled_field])
+      # 【修正】こちらも同様に params.expect(:user) から params[:user] に戻す
+      # 【修正】同様の理由でCopを無効化して params[:user] を使用
+      # rubocop:disable Rails/StrongParametersExpect
+      params[:user][enabled_field] = ActiveModel::Type::Boolean.new.cast(params[:user][enabled_field])
+      # rubocop:enable Rails/StrongParametersExpect
     end
   end
 
-  # 【修正】保存成功時のリダイレクト先を判定する
+  # 保存成功時のリダイレクト先を判定する
   def success_redirect_path
     # 初回なら記録画面、2回目以降なら設定画面に留まる
     @first_time ? water_intakes_path : edit_notification_time_setting_path
   end
 
-  # 【修正】保存成功時のフラッシュメッセージを判定する
+  # 保存成功時のフラッシュメッセージを判定する
   def success_message
     @first_time ? t('.create.success') : t('.update.success')
   end

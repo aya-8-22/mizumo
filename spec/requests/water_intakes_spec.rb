@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# 【追加】spec/requests/water_intakes_spec.rb
-# WaterIntakesController（飲水記録に関する処理）が正しく動作するかを検証するリクエストテスト
+# spec/requests/water_intakes_spec.rb
+# WaterIntakesController( 飲水記録の登録・一覧・削除 )を正常系・異常系の両面から検証
 # 補足：例外が発生することを直接確認する
 
 # Railsのテスト環境とRSpecの設定を読み込む
@@ -15,7 +15,7 @@ RSpec.describe 'WaterIntakes', type: :request do
                  terms_of_service: true, weight: 60)
   end
 
-  # 【修正】travel_to 中でもその時点の現在時刻（固定時刻）基準で1時間前の時刻文字列を返すメソッドに変更
+  # travel_to 中でもその時点の現在時刻（固定時刻）基準で1時間前の時刻文字列を返すメソッドに変更
   def past_time_str
     # 呼び出し時点の現在時刻から1時間前を「HH:MM」形式で返す
     1.hour.ago.strftime('%H:%M')
@@ -63,7 +63,8 @@ RSpec.describe 'WaterIntakes', type: :request do
     # 許可された amount_ml で送信した場合のテスト
     context '許可された amount_ml で送信した場合' do
       it '記録が保存され、記録成功メッセージが表示されること' do
-        # 【修正】テスト実行時刻に関わらず「今日（Time.zone.today）」の過去時刻になるよう固定時刻内で実行
+        # テスト実行時刻に関わらず「今日（Time.zone.today）」の過去時刻になるよう固定時刻内で実行
+        # recorded_atの「未来は無効」判定や「今日の合計」への算入が、実行タイミング(深夜0時付近など)によって不安定にならないよう時刻を固定している
         travel_to Time.zone.local(2026, 11, 30, 15, 0, 0) do
           # Turbo Stream形式でPOSTリクエストを送信（150mlを記録）
           post water_intakes_path, params: { amount_ml: 150, recorded_at: past_time_str }, as: :turbo_stream

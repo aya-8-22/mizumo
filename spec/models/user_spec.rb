@@ -2,6 +2,12 @@
 
 # spec/models/user_spec.rb
 # Userモデル（ユーザーに関するデータ処理や機能）が正しく動作するかを検証するテストファイル
+# 4つの機能( weight のバリデーション / トークン生成 / トークン期限切れ判定 / 通知時間の重複チェック )を検証
+# 時間が全部違う → 有効
+# 時間が完全に一致 → 無効( errors[:base] にエラーが入る点もチェック )
+# 「 時:分 」は同じだが「 秒 」だけ違う → それでも無効( 秒は比較の対象外という仕様の確認 )
+# 時間は同じだが片方の通知が enabled: false → 有効( 無効な通知は重複チェックの対象外 )
+# すべての通知が enabled: false → 有効( 比較する対象が1つもないので、エラーにならない)
 
 # Railsのテスト環境とRSpecの設定を読み込む
 require 'rails_helper'
@@ -9,12 +15,12 @@ require 'rails_helper'
 # Userモデルの単体テスト（モデルスペック）を開始
 RSpec.describe User, type: :model do
   # テスト用のユーザーデータを事前に作成し、変数 user に格納
-  # 【修正】ランダムなメールアドレスにする
+  # ランダムなメールアドレスにする
   let(:user) do
     User.create!(email: "test_#{SecureRandom.hex(4)}@example.com", password: 'password123', terms_of_service: true)
   end
 
-  # 【修正】体重の範囲バリデーション( 20〜200kg )のテスト
+  # 体重の範囲バリデーション( 20〜200kg )のテスト
   # 'weight' 項目に関するテストをひとまとめにするブロック
   describe 'weight のバリデーション' do
     # 体重が20kg未満のときに登録できない（無効になる）か確認する
@@ -66,6 +72,7 @@ RSpec.describe User, type: :model do
   # generate_one_time_token! メソッドのテストグループ
   describe '#generate_one_time_token!' do
     # トークンが正しく生成されることのテスト
+    # 仕様上は「24時間後」だが、テスト実行にはわずかな時間がかかるため、厳密な一致ではなく「現在より未来かどうか」の確認にしている
     it 'トークンが生成され、有効期限が24時間後に設定されること' do
       # トークン生成メソッドを実行
       user.generate_one_time_token!
@@ -78,6 +85,7 @@ RSpec.describe User, type: :model do
   end
 
   # #token_expired? メソッドのテストグループ
+  # 実際に時間を待つ代わりに、update! で時刻を操作することで「未来の状態」「過去の状態」を再現し、メソッドの戻り値を検証している
   describe '#token_expired?' do
     # 有効期限内（未来）の場合のテスト
     it '有効期限内の場合はfalseを返すこと' do
@@ -99,7 +107,7 @@ RSpec.describe User, type: :model do
   end
 
   # no_duplicate_notification_times メソッド(通知時間の重複チェック)のテストグループ
-  # 【修正】このメソッドはprivateですが、valid?を呼んだ時に自動で実行されるため、be_valid / be_invalid を使って間接的に動作を確認します
+  # このメソッドはprivateですが、valid?を呼んだ時に自動で実行されるため、be_valid / be_invalid を使って間接的に動作を確認する
   describe '通知時間の重複チェック' do
     # 通知時間が重複していないケースのテスト
     context '通知時間がすべて異なる場合' do
@@ -134,6 +142,7 @@ RSpec.describe User, type: :model do
     end
 
     # 「時:分」は同じだが「秒」だけ異なるケースのテスト(ここが境界値のポイント)
+    # 秒まで比較してしまうと「誤差レベルの差」でも別時刻と判定されてしまうため、「時:分」までを比較の基準にしている仕様を確認している
     context '時:分は同じだが秒だけ異なる場合' do
       it '同じ時刻として扱われ、invalidになること' do
         # 起床時刻を6時0分0秒に設定し、通知を有効化する
@@ -149,6 +158,7 @@ RSpec.describe User, type: :model do
     end
 
     # 時刻は重複しているが、片方の通知が無効(enabled: false)になっているケースのテスト
+    # 通知オフの項目は「比較対象そのものから除外される」という仕様を確認している
     context '時刻は重複しているが、片方の通知がオフの場合' do
       it 'validになること' do
         # 起床時刻を6時0分に設定し、通知を有効化する
@@ -164,6 +174,7 @@ RSpec.describe User, type: :model do
     end
 
     # 通知時間が1つも有効になっていないケースのテスト
+    # 比較対象が1つしかない(もしくは0個)場合、重複が起こりえないため、チェック処理自体が早期リターンされる設計になっていることを確認している
     context '通知時間がすべて無効(enabled: false)の場合' do
       it 'validになること' do
         # 起床時刻は設定するが、通知自体は無効化する

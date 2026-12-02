@@ -18,6 +18,7 @@ RSpec.describe WaterIntake, type: :model do
   # バリデーション（入力チェック）に関するテストをひとまとめにするブロック
   describe 'バリデーション' do
     # amount_ml（飲水量）に関するテストをひとまとめにするブロック
+    # amount_mlは範囲ではなく、150/200/250という決まった選択肢のどれかしか許可しない(inclusionバリデーション)仕様を確認している
     context 'amount_ml について' do
       # 飲水量が未入力（nil）のときに登録できない（無効になる）か確認する
       it '未入力の場合は無効であること' do
@@ -45,6 +46,7 @@ RSpec.describe WaterIntake, type: :model do
     end
 
     # recorded_at（記録日時）に関するテストをひとまとめにするブロック
+    # 未来に飲んだ記録は記録できないというルールを守るカスタムバリデーションの確認
     context 'recorded_at について' do
       # 記録日時が未入力（nil）のときに登録できないか確認する
       it '未入力の場合は無効であること' do
@@ -73,11 +75,12 @@ RSpec.describe WaterIntake, type: :model do
   end
 
   # total_amount_for_date メソッド(指定日の合計飲水量を計算する)のテストをひとまとめにするブロック
+  # ここからはインスタンスではなく、モデル自体に対して呼ぶ「クラスメソッド」のテスト
   describe '.total_amount_for_date' do
     # 同じ日に複数の記録がある場合、正しく合計されるか確認する
     it '指定した日付の合計飲水量が正しく計算されること' do
-      # 【修正】テスト実行中の「現在時刻」を日中の15時に固定する
-      # 2026年11月30日 15:00:00 に時間を固定したブロック内を実行
+      # テスト実行中の「現在時刻」を2026年11月30日 15:00:00 に時間を固定したブロック内を実行
+      # 日付をまたぐ処理は実行タイミング(深夜0時付近など)によって結果が不安定になるため、travel_toで「今日」を固定し、テストの再現性を保っている
       travel_to Time.zone.local(2026, 11, 30, 15, 0, 0) do
         # 当日0時＋8時間（8:00）に 150ml 飲んだデータをDBに作成
         WaterIntake.create!(user: user, amount_ml: 150, recorded_at: Time.zone.now.beginning_of_day + 8.hours)
@@ -88,12 +91,12 @@ RSpec.describe WaterIntake, type: :model do
 
         # 今日の日付を指定して合計飲水量を取得する
         total = WaterIntake.total_amount_for_date(user, Date.current)
-        # 今日の記録(150 + 200 = 350)だけが合計されていることを確認する
+        # 今日の2件(150+200=350)だけが合計され、1日前の250は含まれないこと、つまり「日付でちゃんと絞り込めているか」を確認している
         expect(total).to eq(350)
       end
     end
 
-    # 記録が1件もない場合に合計が0になるか確認する
+    # データが1件もない「空の状態」でもエラーにならず0を返せるか、という見落としやすいケースの確認
     it '記録が1件もない場合は0を返すこと' do
       # 記録を何も作らずに、今日の日付を指定して合計飲水量を取得する
       total = WaterIntake.total_amount_for_date(user, Date.current)
@@ -105,11 +108,12 @@ RSpec.describe WaterIntake, type: :model do
   # goal_achieved_for_date? メソッド(指定日の目標達成を判定する)のテストをひとまとめにするブロック
   describe '.goal_achieved_for_date?' do
     # 体重のバリデーション範囲(20〜200kg)に収まるよう、5kgから20kgに変更する(目標 = 20kg × 30ml = 600ml)
+    # 目標値が「体重 × 30ml」で決まる仕様のため、amount_mlの許可リスト(150/200/250)の組み合わせで、目標値を作りやすい、計算しやすい数字(20kg)にあえて調整している
     before { user.update!(weight: 20) }
 
     # 合計飲水量が目標以上のときにtrueを返すか確認する
     it '合計が目標以上の場合はtrueを返すこと' do
-      # 【修正】テスト実行中の「現在時刻」を 2026年11月30日 15:00:00 に固定したブロックを開始
+      # テスト実行中の「現在時刻」を 2026年11月30日 15:00:00 に固定したブロックを開始
       travel_to Time.zone.local(2026, 11, 30, 15, 0, 0) do
         # 目標(600ml)に届くよう、許可リスト内の値を組み合わせて3件の記録を作成する(150+200+250=600)
         WaterIntake.create!(user: user, amount_ml: 150, recorded_at: 3.hours.ago)
