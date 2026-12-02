@@ -80,6 +80,6 @@ class PasswordSettingsController < ApplicationController
     # - current_password: 現在のパスワード
     # - password: 新しいパスワード
     # - password_confirmation: 新しいパスワード（確認）
-    params.require(:user).permit(:current_password, :password, :password_confirmation)
+    params.expect(user: %i[current_password password password_confirmation])
   end
 end

@@ -49,7 +49,7 @@ class WeightSettingsController < ApplicationController
 
   # Strong Parameters で許可するパラメータを定義
   def weight_params
-    params.require(:user).permit(:weight)
+    params.expect(user: [:weight])
   end
 
   # 体重が空の場合のエラー処理

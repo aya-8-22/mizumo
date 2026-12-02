@@ -37,7 +37,7 @@ module Users
     # Strong Parametersに仮想属性を追加
     def sign_up_params
       # terms_of_service を許可するパラメータに追加
-      params.require(:user).permit(:email, :password, :password_confirmation, :terms_of_service)
+      params.expect(user: %i[email password password_confirmation terms_of_service])
     end
 
     # ユーザー更新時に許可するパラメーターを設定
