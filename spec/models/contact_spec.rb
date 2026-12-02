@@ -8,6 +8,7 @@ require 'rails_helper'
 
 # Contactモデルの単体テスト（モデルスペック）を開始
 RSpec.describe Contact, type: :model do
+  # ① テストの土台を作る( valid_attributes )
   # すべての項目が正しく入力された、お問い合わせ内容のベースを変数に格納する
   # 各テストではこの内容を一部だけ上書き(merge)して使う
   let(:valid_attributes) do
@@ -23,6 +24,7 @@ RSpec.describe Contact, type: :model do
 
   # すべての項目が正しく入力されている場合に有効になるか確認する
   it 'すべての項目が正しく入力されている場合は有効であること' do
+    # ② 正常系: すべて正しい場合
     # 正しい内容でContactオブジェクトを作る（DBには保存しない）
     contact = Contact.new(valid_attributes)
     # バリデーションに通って「有効（true）」になることを期待する
@@ -33,7 +35,10 @@ RSpec.describe Contact, type: :model do
   context 'name について' do
     # お名前が空欄のときに登録できない（無効になる）か確認する
     it '空欄の場合は無効であること' do
+      # ③ 項目ごとの異常系テスト
       # 正しい内容をベースに、nameだけ空文字に上書きする
+      # merge:ハッシュの一部だけを上書きするメソッド
+      # merge(name: ''):name だけを空文字に書き換えた、新しいハッシュを作成
       contact = Contact.new(valid_attributes.merge(name: ''))
       # バリデーションに通らず「無効」になることを期待する
       expect(contact).to be_invalid
